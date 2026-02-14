@@ -1,0 +1,132 @@
+CREATE DATABASE loan_prediction:
+USE loan_prediction;
+CREATE TABLE loan_data (
+    Loan_ID VARCHAR(20),
+    Gender VARCHAR(20),
+    Married VARCHAR(20),
+    Dependents INT,
+    Education VARCHAR(50),
+    Self_Employed VARCHAR(50),
+    ApplicantIncome INT,
+    CoapplicantIncome INT,
+    LoanAmount INT,
+    Loan_Amount_Term INT,
+    Credit_History INT,
+    Property_Area VARCHAR(50)
+);
+
+SELECT COUNT(*) FROM loan_data;
+ 
+/*** BA Question & INSIGHTS ***/
+/*** 1.“How many customers have good vs bad credit history?” ***/
+SELECT 
+    Credit_History,
+    COUNT(*) AS Total_Customers
+FROM loan_data
+GROUP BY Credit_History;
+
+/***2.“Do these risky customers have low income?”***/
+SELECT 
+    Credit_History,
+    AVG(ApplicantIncome) AS Avg_Income
+FROM loan_data
+GROUP BY Credit_History;
+
+/***3.Do risky customers ask for higher loan amounts?***/
+SELECT 
+    Credit_History,
+    ROUND(AVG(LoanAmount),2) AS Avg_Loan
+FROM loan_data
+GROUP BY Credit_History;
+
+/***4.Which property area has more risky customers?***/
+SELECT 
+    Property_Area,
+    Credit_History,
+    COUNT(*) AS Customers
+FROM loan_data
+GROUP BY Property_Area, Credit_History
+ORDER BY Property_Area;
+
+/***5.Does number of dependents affect risk?***/
+SELECT 
+    Dependents,
+    Credit_History,
+    COUNT(*) AS Customers
+FROM loan_data
+GROUP BY Dependents, Credit_History
+ORDER BY Dependents;
+
+
+/***6.Is the bank actually approving the safe people and rejecting the risky people?***/
+
+SELECT 
+    Credit_History,
+    Loan_Status,
+    COUNT(*) AS Customers
+FROM loan_data
+GROUP BY Credit_History, Loan_Status;
+
+/***KPIs***/
+
+/***KPI 0 — Base counts (Total, Good, Risky)***/
+SELECT 
+    COUNT(*) AS Total_Customers,
+    SUM(CASE WHEN Credit_History = 1 THEN 1 ELSE 0 END) AS Good_Customers,
+    SUM(CASE WHEN Credit_History = 0 THEN 1 ELSE 0 END) AS Risky_Customers
+FROM loan_data;
+/***KPI 1 — % of Deserving Customers***/
+SELECT 
+    ROUND(
+        SUM(CASE WHEN Credit_History = 1 THEN 1 ELSE 0 END) 
+        * 100.0 / COUNT(*), 2
+    ) AS Percent_Deserving
+FROM loan_data;
+/***KPI 2 — % of Risky Customers***/
+SELECT 
+    ROUND(
+        SUM(CASE WHEN Credit_History = 0 THEN 1 ELSE 0 END) 
+        * 100.0 / COUNT(*), 2
+    ) AS Percent_Risky
+FROM loan_data;
+/***KPI 3 — Risk % for each Dependents group (MOST IMPORTANT)***/
+SELECT
+    Dependents,
+    COUNT(*) AS Total_Customers,
+    SUM(CASE WHEN Credit_History = 0 THEN 1 ELSE 0 END) AS Risky_Customers,
+    ROUND(
+        SUM(CASE WHEN Credit_History = 0 THEN 1 ELSE 0 END) 
+        * 100.0 / COUNT(*), 2
+    ) AS Risk_Percentage
+FROM loan_data
+GROUP BY Dependents
+ORDER BY Dependents;
+/***KPI 4 — Safest Dependents group (lowest risk)***/
+SELECT
+    Dependents,
+    ROUND(
+        SUM(CASE WHEN Credit_History = 0 THEN 1 ELSE 0 END) 
+        * 100.0 / COUNT(*), 2
+    ) AS Risk_Percentage
+FROM loan_data
+GROUP BY Dependents
+ORDER BY Risk_Percentage ASC;
+
+/***KPI 5 — Largest Deserving Segment (0 dependents & good history)***/
+SELECT
+    COUNT(*) AS Deserving_Zero_Dependents
+FROM loan_data
+WHERE Dependents = 0
+AND Credit_History = 1;
+/***KPI 6 — Full matrix (Dependents × Credit History) — your table***/
+SELECT
+    Dependents,
+    Credit_History,
+    COUNT(*) AS Customers
+FROM loan_data
+GROUP BY Dependents, Credit_History
+ORDER BY Dependents, Credit_History;
+
+
+
+
